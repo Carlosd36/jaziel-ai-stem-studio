@@ -4,15 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JAZIEL AI STEM STUDIO</title>
-<link rel="stylesheet" href="./studio.css">
-<script type="module" src="./studio.js?v=demucs-web"></script>
+<link rel="stylesheet" href="./studio.css?v=console-1">
+<script type="module" src="./studio.js?v=console-1"></script>
 </head>
 <body>
-<header><span class="brand">JAZIEL<span class="accent"> AI</span></span><span class="tag">STEM STUDIO</span></header>
+<header class="masthead"><span class="brand">JAZIEL<span class="accent"> AI</span></span><span class="tag">STEM STUDIO</span><span class="slogan">Separa. Mezcla. Crea.</span></header>
 <main>
 <section class="hero">
-<h1>Separa. Mezcla. <em>Crea.</em></h1>
-<p>Separa tu música en voz, batería, bajo y otros instrumentos con Demucs.</p>
+<h1>Sesión de audio</h1>
 <div class="upload">
 <label class="primary" for="audio">Elegir archivo de audio</label>
 <input type="file" id="audio" accept="audio/*,.flac,.m4a,.opus,.mp3,.wav">
@@ -24,7 +23,7 @@
 <p id="status" role="status" aria-live="polite"></p>
 </section>
 <section class="mixer" aria-labelledby="mixer-title">
-<div class="bar"><h2 id="mixer-title">Mezclador multipista</h2><button id="export" disabled>Descargar mezcla WAV</button></div>
+<div class="bar"><h2 id="mixer-title">Línea de tiempo</h2><button id="export" disabled>Descargar mezcla WAV</button></div>
 <div class="transport">
 <button id="play" disabled>Reproducir</button>
 <button id="stop" disabled>Detener</button>
@@ -32,7 +31,15 @@
 <output id="clock">0:00 / 0:00</output>
 </div>
 <p id="empty">Las pistas y sus formas de onda aparecerán después de la separación.</p>
-<div id="tracks"></div>
+<div id="timeline" hidden>
+  <div id="ruler" aria-hidden="true"></div>
+  <div id="tracks"></div>
+  <div id="playhead" aria-hidden="true"></div>
+</div>
+<section id="console" aria-labelledby="console-title" hidden>
+  <h2 id="console-title">Mezclador multipista</h2>
+  <div id="channels"></div>
+</section>
 </section>
 </main>
 </body>

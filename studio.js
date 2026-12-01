@@ -97,6 +97,7 @@ function makeBuffer(left, right) {
 function showTracks(channels, name) {
   pause(0)
   get('tracks').replaceChildren()
+  get('channels').replaceChildren()
   tracks = []
   filename = name.replace(/\.[^.]+$/, '')
   const instrumental = [0, 1].map(channel => {
@@ -111,6 +112,12 @@ function showTracks(channels, name) {
   for (const track of tracks) renderTrack(track)
   duration = tracks[0].buffer.duration
   seek.max = duration
+  get('ruler').replaceChildren(...Array.from({ length: 5 }, (_, tick) => {
+    const mark = document.createElement('span')
+    mark.textContent = formatTime(duration * tick / 4)
+    return mark
+  }))
+  get('timeline').hidden = get('console').hidden = false
   for (const control of [play, get('stop'), seek, get('export')]) control.disabled = false
   get('empty').hidden = true
   updateTransport()
@@ -119,11 +126,20 @@ function showTracks(channels, name) {
 function renderTrack(track) {
   const row = document.createElement('div')
   row.className = 'track'
-  row.innerHTML = '<strong></strong><canvas width="600" height="100"></canvas><div class="track-actions"><label>Volumen <input type="range" min="0" max="1" step=".01" value="1"></label><button>Solo</button><button>Mute</button><button>WAV</button></div>'
+  row.style.setProperty('--track-color', track.color)
+  row.innerHTML = '<strong></strong><canvas width="900" height="80"></canvas>'
   row.querySelector('strong').textContent = track.name
   const canvas = row.querySelector('canvas')
-  const volume = row.querySelector('input')
-  const [solo, mute, download] = row.querySelectorAll('button')
+  const strip = document.createElement('article')
+  strip.className = 'channel'
+  strip.style.setProperty('--track-color', track.color)
+  strip.innerHTML = '<h3></h3><div class="fader"><input type="range" min="0" max="1" step=".01" value="1"><meter min="0" max="1" value="0"></meter></div><output>0 dB</output><div class="track-actions"><button>Solo</button><button>Mute</button></div><button class="wav">WAV</button>'
+  strip.querySelector('h3').textContent = track.name
+  const volume = strip.querySelector('input')
+  const level = strip.querySelector('output')
+  track.meter = strip.querySelector('meter')
+  track.meter.setAttribute('aria-label', 'Nivel de señal · ' + track.name)
+  const [solo, mute, download] = strip.querySelectorAll('button')
   for (const [element, label] of [[volume, 'Volumen'], [solo, 'Solo'], [mute, 'Silenciar'], [download, 'Descargar WAV'], [canvas, 'Forma de onda']]) {
     element.setAttribute('aria-label', label + ' · ' + track.name)
   }
@@ -145,12 +161,14 @@ function renderTrack(track) {
   }
   volume.oninput = () => {
     track.volume = Number(volume.value)
+    level.value = track.volume ? Math.round(20 * Math.log10(track.volume)) + ' dB' : '−∞ dB'
     updateGains()
   }
   canvas.onclick = event => seekTo(event.offsetX / canvas.clientWidth * duration)
   download.onclick = () => saveWav(track.buffer, track.name)
   drawWave(canvas, track)
   get('tracks').append(row)
+  get('channels').append(strip)
 }
 
 function drawWave(canvas, track) {
@@ -193,16 +211,27 @@ function formatTime(seconds) {
 function updateTransport() {
   const current = time()
   seek.value = current
+  get('timeline').style.setProperty('--position', duration ? (current / duration * 100) + '%' : '0%')
+  for (const [index, track] of tracks.entries()) {
+    const active = sources[index]
+    let peak = 0
+    if (playing && active) {
+      active.analyser.getFloatTimeDomainData(active.samples)
+      for (const sample of active.samples) peak = Math.max(peak, Math.abs(sample))
+    }
+    track.meter.value = Math.min(1, peak)
+  }
   get('clock').value = formatTime(current) + ' / ' + formatTime(duration)
   if (playing && current >= duration) pause(0)
   else if (playing) animation = requestAnimationFrame(updateTransport)
 }
 
 function pause(nextPosition = time()) {
-  for (const { source, gain } of sources) {
+  for (const { source, gain, analyser } of sources) {
     source.stop()
     source.disconnect()
     gain.disconnect()
+    analyser.disconnect()
   }
   sources = []
   cancelAnimationFrame(animation)
@@ -221,9 +250,11 @@ function start() {
     const gain = context.createGain()
     source.buffer = track.buffer
     gain.gain.value = settings[index]
-    source.connect(gain).connect(master)
+    const analyser = context.createAnalyser()
+    analyser.fftSize = 256
+    source.connect(gain).connect(analyser).connect(master)
     source.start(when, offset)
-    return { source, gain }
+    return { source, gain, analyser, samples: new Float32Array(analyser.fftSize) }
   })
   startTime = when - offset
   playing = true
