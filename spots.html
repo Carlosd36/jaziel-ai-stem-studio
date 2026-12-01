@@ -6,7 +6,7 @@
 <title>Cuñas y spots · JAZIEL AI STEM STUDIO</title>
 <link rel="stylesheet" href="./studio.css?v=console-1">
 <link rel="stylesheet" href="./spots.css">
-<script type="module" src="./spots.js?v=master-1"></script>
+<script type="module" src="./spots.js?v=voz-fx-1"></script>
 </head>
 <body>
 <header class="masthead"><span class="brand">JAZIEL<span class="accent"> AI</span></span><span class="tag">STEM STUDIO</span></header>
@@ -30,6 +30,19 @@
 <label>Música de fondo opcional<input type="file" id="music" accept="audio/*"></label>
 <label>Volumen de la música<input id="music-volume" type="range" min="5" max="35" value="15"></label>
 </div>
+<details>
+<summary>Efectos de voz</summary>
+<div class="spot-grid">
+<label for="bass">Graves (dB)<input id="bass" type="range" min="-9" max="9" value="0"><output for="bass" id="bass-value">0</output></label>
+<label for="mid">Medios (dB)<input id="mid" type="range" min="-9" max="9" value="0"><output for="mid" id="mid-value">0</output></label>
+<label for="treble">Agudos (dB)<input id="treble" type="range" min="-9" max="9" value="0"><output for="treble" id="treble-value">0</output></label>
+<label for="echo">Eco (%)<input id="echo" type="range" min="0" max="60" value="18"><output for="echo" id="echo-value">18</output></label>
+<label for="echo-time">Retardo (ms)<input id="echo-time" type="range" min="80" max="600" value="250"><output for="echo-time" id="echo-time-value">250</output></label>
+<label for="reverb">Reverberación (%)<input id="reverb" type="range" min="0" max="40" value="0"><output for="reverb" id="reverb-value">0</output></label>
+<label for="drive">Distorsión (%)<input id="drive" type="range" min="0" max="60" value="0"><output for="drive" id="drive-value">0</output></label>
+</div>
+<button type="button" id="reset-effects">Restablecer efectos</button>
+</details>
 <button class="primary" id="generate">Generar spot</button>
 <p id="spot-status" role="status"></p>
 </form>

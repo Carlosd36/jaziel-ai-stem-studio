@@ -10,6 +10,18 @@ const profiles = {
   natural: { low: 65, high: 15000, presence: 0, ratio: 2, rms: 0.12 }
 }
 
+const effectIds = ['bass', 'mid', 'treble', 'echo', 'echo-time', 'reverb', 'drive']
+const effectControls = effectIds.map(element)
+for (const control of effectControls) {
+  control.oninput = () => { element(control.id + '-value').value = control.value }
+}
+element('reset-effects').onclick = () => {
+  for (const control of effectControls) {
+    control.value = control.defaultValue
+    control.oninput()
+  }
+}
+
 element('draft').onclick = () => {
   const subject = element('subject').value.trim()
   const message = element('message').value.trim()
@@ -53,6 +65,7 @@ form.onsubmit = async event => {
   const music = element('music').files[0]
   const musicVolume = Number(element('music-volume').value) / 100
   const profile = profiles[element('finish').value]
+  const effects = Object.fromEntries(effectControls.map(control => [control.id, Number(control.value)]))
   generate.disabled = true
   element('result').hidden = true
   status.textContent = 'Preparando el audio…'
@@ -61,7 +74,7 @@ form.onsubmit = async event => {
     const { samples, rate } = await narrate({ script: text, voice: element('voice').value, speed: Number(element('speed').value) })
     if (!rate || !samples.length) throw new Error('El motor no devolvió audio.')
     status.textContent = 'Mezclando el spot…'
-    const result = await mix(samples, rate, music, musicVolume, profile)
+    const result = await mix(samples, rate, music, musicVolume, profile, effects)
     if (outputURL) URL.revokeObjectURL(outputURL)
     outputURL = URL.createObjectURL(encodeWav(result, profile.rms))
     element('player').src = outputURL
@@ -75,11 +88,77 @@ form.onsubmit = async event => {
   }
 }
 
-async function mix(samples, rate, music, volume, profile) {
+function voiceEffects(context, input, settings) {
+  let signal = input
+  for (const [type, frequency, gain] of [
+    ['lowshelf', 220, settings.bass],
+    ['peaking', 1250, settings.mid],
+    ['highshelf', 4500, settings.treble]
+  ]) {
+    const band = context.createBiquadFilter()
+    band.type = type
+    band.frequency.value = frequency
+    band.Q.value = 0.85
+    band.gain.value = gain
+    signal = signal.connect(band)
+  }
+  if (settings.drive) {
+    const shape = context.createWaveShaper()
+    const drive = 1 + settings.drive / 10
+    const curve = new Float32Array(2049)
+    for (let i = 0; i < curve.length; i++) {
+      const x = 2 * i / (curve.length - 1) - 1
+      curve[i] = Math.tanh(drive * x) / drive
+    }
+    shape.curve = curve
+    shape.oversample = '2x'
+    const parallel = context.createGain()
+    const dry = context.createGain()
+    const wet = context.createGain()
+    wet.gain.value = settings.drive / 60
+    dry.gain.value = 1 - wet.gain.value
+    signal.connect(dry).connect(parallel)
+    signal.connect(shape).connect(wet).connect(parallel)
+    signal = parallel
+  }
+  signal.connect(context.destination)
+  if (settings.echo) {
+    for (let repeat = 1; repeat <= 3; repeat++) {
+      const delay = context.createDelay(2)
+      delay.delayTime.value = settings['echo-time'] / 1000 * repeat
+      const level = context.createGain()
+      level.gain.value = settings.echo / 100 * 0.45 ** (repeat - 1)
+      signal.connect(delay).connect(level).connect(context.destination)
+    }
+  }
+  if (settings.reverb) {
+    const room = context.createConvolver()
+    const length = Math.round(context.sampleRate * 0.65)
+    const impulse = context.createBuffer(2, length, context.sampleRate)
+    let state = 42
+    for (let channel = 0; channel < 2; channel++) {
+      const samples = impulse.getChannelData(channel)
+      for (let i = 0; i < length; i++) {
+        state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+        samples[i] = (state / 2147483648 - 1) * (1 - i / length) ** 3
+      }
+    }
+    room.buffer = impulse
+    const wet = context.createGain()
+    wet.gain.value = settings.reverb / 100
+    signal.connect(room).connect(wet).connect(context.destination)
+  }
+}
+
+async function mix(samples, rate, music, volume, profile, effects) {
   const duration = samples.length / rate
   const sampleRate = 44100
   const lead = music ? 0.5 : 0.1
-  const tail = music ? 0.8 : 0.15
+  const tail = Math.max(
+    music ? 0.8 : 0.15,
+    effects.echo ? 3 * effects['echo-time'] / 1000 + 0.15 : 0,
+    effects.reverb ? 0.8 : 0
+  )
   const offline = new OfflineAudioContext(2, Math.ceil((duration + lead + tail) * sampleRate), sampleRate)
   const voice = offline.createBufferSource()
   voice.buffer = new AudioBuffer({ length: samples.length, numberOfChannels: 1, sampleRate: rate })
@@ -103,7 +182,8 @@ async function mix(samples, rate, music, volume, profile) {
   compressor.ratio.value = profile.ratio
   compressor.attack.value = 0.006
   compressor.release.value = 0.14
-  voice.connect(lowCut).connect(presence).connect(highCut).connect(compressor).connect(offline.destination)
+  voice.connect(lowCut).connect(presence).connect(highCut).connect(compressor)
+  voiceEffects(offline, compressor, effects)
   voice.start(lead)
   if (music) {
     const background = offline.createBufferSource()
