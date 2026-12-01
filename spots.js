@@ -12,8 +12,109 @@ const profiles = {
 
 const effectIds = ['bass', 'mid', 'treble', 'echo', 'echo-time', 'reverb', 'drive']
 const effectControls = effectIds.map(element)
+const sourceMode = element('voice-source')
+const monitor = element('monitor')
+const record = element('record')
+const stopRecording = element('stop-recording')
+let recording, rawURL, recorder, stream, liveContext, liveInput, liveBus, timer
+let busy = false
+
+function readEffects() {
+  return Object.fromEntries(effectControls.map(control => [control.id, Number(control.value)]))
+}
+
+function updateMonitor() {
+  if (!liveContext) return
+  liveInput.disconnect()
+  liveBus?.disconnect()
+  liveBus = null
+  if (!monitor.checked) return
+  liveBus = liveContext.createGain()
+  liveBus.gain.value = 0.3
+  const limiter = liveContext.createDynamicsCompressor()
+  liveBus.connect(limiter).connect(liveContext.destination)
+  voiceEffects(liveContext, liveInput, readEffects(), liveBus)
+}
+
+sourceMode.onchange = () => {
+  const mic = sourceMode.value === 'mic'
+  element('mic-panel').hidden = !mic
+  element('ai-fields').hidden = mic
+  script.required = !mic
+  generate.textContent = mic ? 'Aplicar efectos y generar spot' : 'Generar spot'
+}
+
+function releaseMic() {
+  clearTimeout(timer)
+  stream?.getTracks().forEach(track => track.stop())
+  liveContext?.close().catch(() => {})
+  stream = liveContext = liveInput = liveBus = recorder = null
+  stopRecording.disabled = true
+  record.disabled = sourceMode.disabled = generate.disabled = false
+}
+
+monitor.onchange = () => {
+  liveContext?.resume().catch(() => {})
+  updateMonitor()
+}
+
+record.onclick = async () => {
+  if (busy || recorder) return
+  record.disabled = sourceMode.disabled = generate.disabled = true
+  try {
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+      throw new Error('Este navegador no permite grabar desde esta página.')
+    }
+    liveContext = new AudioContext()
+    liveContext.resume().catch(() => {})
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    liveInput = liveContext.createMediaStreamSource(stream)
+    const chunks = []
+    const current = new MediaRecorder(stream)
+    recorder = current
+    current.ondataavailable = event => { if (event.data.size) chunks.push(event.data) }
+    current.onerror = () => {
+      current.onstop = null
+      releaseMic()
+      status.textContent = 'No se pudo grabar el audio.'
+    }
+    current.onstop = () => {
+      const blob = new Blob(chunks, { type: current.mimeType })
+      releaseMic()
+      if (!blob.size) {
+        status.textContent = 'La grabación quedó vacía. Intenta de nuevo.'
+        return
+      }
+      recording = blob
+      if (rawURL) URL.revokeObjectURL(rawURL)
+      rawURL = URL.createObjectURL(recording)
+      const raw = element('raw-recording')
+      raw.src = rawURL
+      raw.hidden = false
+      status.textContent = 'Grabación lista. Ajusta los efectos y genera el spot.'
+    }
+    updateMonitor()
+    current.start(250)
+    stopRecording.disabled = false
+    status.textContent = 'Grabando… Máximo 2 minutos.'
+    timer = setTimeout(() => { if (current.state === 'recording') current.stop() }, 120000)
+  } catch (error) {
+    releaseMic()
+    status.textContent = 'No se pudo abrir el micrófono. ' + (error.name === 'NotAllowedError'
+      ? 'Revisa el permiso de micrófono del navegador para este blog.'
+      : error.message)
+  }
+}
+stopRecording.onclick = () => {
+  if (recorder?.state === 'recording') recorder.stop()
+}
+window.addEventListener('pagehide', releaseMic)
+
 for (const control of effectControls) {
-  control.oninput = () => { element(control.id + '-value').value = control.value }
+  control.oninput = () => {
+    element(control.id + '-value').value = control.value
+    updateMonitor()
+  }
 }
 element('reset-effects').onclick = () => {
   for (const control of effectControls) {
@@ -57,21 +158,28 @@ function narrate(settings) {
 
 form.onsubmit = async event => {
   event.preventDefault()
+  if (busy || generate.disabled) return
+  const mic = sourceMode.value === 'mic'
+  if (mic && !recording) {
+    status.textContent = 'Graba tu voz antes de generar el spot.'
+    return
+  }
   const text = script.value.trim()
-  if (!text) {
+  if (!mic && !text) {
     script.focus()
     return
   }
   const music = element('music').files[0]
   const musicVolume = Number(element('music-volume').value) / 100
   const profile = profiles[element('finish').value]
-  const effects = Object.fromEntries(effectControls.map(control => [control.id, Number(control.value)]))
-  generate.disabled = true
+  const effects = readEffects()
+  busy = true
+  generate.disabled = sourceMode.disabled = record.disabled = true
   element('result').hidden = true
   status.textContent = 'Preparando el audio…'
   try {
     if (music?.size > 30 * 1024 * 1024) throw new Error('El fondo musical debe pesar hasta 30 MB.')
-    const { samples, rate } = await narrate({ script: text, voice: element('voice').value, speed: Number(element('speed').value) })
+    const { samples, rate } = mic ? await decodeRecording(recording) : await narrate({ script: text, voice: element('voice').value, speed: Number(element('speed').value) })
     if (!rate || !samples.length) throw new Error('El motor no devolvió audio.')
     status.textContent = 'Mezclando el spot…'
     const result = await mix(samples, rate, music, musicVolume, profile, effects)
@@ -84,11 +192,23 @@ form.onsubmit = async event => {
   } catch (error) {
     status.textContent = 'No se pudo generar el spot. ' + error.message
   } finally {
-    generate.disabled = false
+    busy = false
+    generate.disabled = sourceMode.disabled = record.disabled = false
   }
 }
 
-function voiceEffects(context, input, settings) {
+async function decodeRecording(blob) {
+  const decoder = new OfflineAudioContext(1, 1, 44100)
+  const audio = await decoder.decodeAudioData(await blob.arrayBuffer())
+  const samples = audio.getChannelData(0).slice()
+  if (audio.numberOfChannels > 1) {
+    const right = audio.getChannelData(1)
+    for (let i = 0; i < samples.length; i++) samples[i] = (samples[i] + right[i]) / 2
+  }
+  return { samples, rate: audio.sampleRate }
+}
+
+function voiceEffects(context, input, settings, destination = context.destination) {
   let signal = input
   for (const [type, frequency, gain] of [
     ['lowshelf', 220, settings.bass],
@@ -121,14 +241,14 @@ function voiceEffects(context, input, settings) {
     signal.connect(shape).connect(wet).connect(parallel)
     signal = parallel
   }
-  signal.connect(context.destination)
+  signal.connect(destination)
   if (settings.echo) {
     for (let repeat = 1; repeat <= 3; repeat++) {
       const delay = context.createDelay(2)
       delay.delayTime.value = settings['echo-time'] / 1000 * repeat
       const level = context.createGain()
       level.gain.value = settings.echo / 100 * 0.45 ** (repeat - 1)
-      signal.connect(delay).connect(level).connect(context.destination)
+      signal.connect(delay).connect(level).connect(destination)
     }
   }
   if (settings.reverb) {
@@ -146,7 +266,7 @@ function voiceEffects(context, input, settings) {
     room.buffer = impulse
     const wet = context.createGain()
     wet.gain.value = settings.reverb / 100
-    signal.connect(room).connect(wet).connect(context.destination)
+    signal.connect(room).connect(wet).connect(destination)
   }
 }
 

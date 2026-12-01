@@ -6,7 +6,7 @@
 <title>Cuñas y spots · JAZIEL AI STEM STUDIO</title>
 <link rel="stylesheet" href="./studio.css?v=console-1">
 <link rel="stylesheet" href="./spots.css">
-<script type="module" src="./spots.js?v=voz-fx-1"></script>
+<script type="module" src="./spots.js?v=microfono-1"></script>
 </head>
 <body>
 <header class="masthead"><span class="brand">JAZIEL<span class="accent"> AI</span></span><span class="tag">STEM STUDIO</span></header>
@@ -15,6 +15,17 @@
 <section class="hero">
 <h1>Cuñas y spots</h1>
 <form id="spot">
+<label>Origen de la voz <select id="voice-source"><option value="ai">Voz con IA</option><option value="mic">Mi micrófono</option></select></label>
+<section id="mic-panel" hidden aria-label="Grabación con micrófono">
+<div class="spot-grid">
+<button id="record" type="button">Grabar con micrófono</button>
+<button id="stop-recording" type="button" disabled>Detener grabación</button>
+<label><input type="checkbox" id="monitor"> Monitor de voz</label>
+</div>
+<p>Usa audífonos para escuchar los efectos en vivo.</p>
+<audio id="raw-recording" controls hidden aria-label="Grabación original"></audio>
+</section>
+<div id="ai-fields">
 <div class="spot-grid">
 <label>Producto, evento o negocio<input id="subject" maxlength="85" placeholder="Panadería El Trigal"></label>
 <label>Oferta o mensaje<input id="message" maxlength="140" placeholder="Pan recién horneado todos los días"></label>
@@ -26,6 +37,9 @@
 <div class="spot-grid">
 <label>Voz en español<select id="voice"><option value="F1">Femenina 1</option><option value="F2">Femenina 2</option><option value="F3">Femenina 3</option><option value="M1">Masculina 1</option><option value="M2">Masculina 2</option><option value="M3">Masculina 3</option></select></label>
 <label>Ritmo<select id="speed"><option value="0.9">Pausado</option><option value="1" selected>Natural</option><option value="1.15">Ágil</option></select></label>
+</div>
+</div>
+<div class="spot-grid">
 <label>Acabado<select id="finish"><option value="radio">Radio</option><option value="perifoneo">Perifoneo</option><option value="natural">Natural</option></select></label>
 <label>Música de fondo opcional<input type="file" id="music" accept="audio/*"></label>
 <label>Volumen de la música<input id="music-volume" type="range" min="5" max="35" value="15"></label>
