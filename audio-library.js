@@ -17,8 +17,8 @@ async function run(mode, operation) {
   })
 }
 
-export function saveAudio(blob, name, type) {
-  return run('readwrite', store => store.add({ id: crypto.randomUUID(), blob, name, type, date: Date.now() }))
+export function saveAudio(blob, name, type, { lyrics = '', style = '' } = {}) {
+  return run('readwrite', store => store.add({ id: crypto.randomUUID(), blob, name, type, lyrics, style, date: Date.now() }))
 }
 export function listAudio() {
   return run('readonly', store => store.getAll())
@@ -33,7 +33,7 @@ export function bindSave(button, status, getAudio) {
     if (!audio) return
     button.disabled = true
     try {
-      await saveAudio(audio.blob, audio.name, audio.type)
+      await saveAudio(audio.blob, audio.name, audio.type, audio)
       status.textContent = 'Guardado en Mis audios.'
     } catch {
       status.textContent = 'No se pudo guardar. Descarga el WAV o libera espacio en el navegador.'

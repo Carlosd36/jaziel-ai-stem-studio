@@ -6,19 +6,26 @@
 <title>Música con IA · JAZIEL AI STEM STUDIO</title>
 <link rel="stylesheet" href="./studio.css?v=console-1">
 <link rel="stylesheet" href="./spots.css">
-<script type="module" src="./musica.js?v=audios-1"></script>
+<script type="module" src="./musica.js?v=peru-1"></script>
 </head>
 <body>
 <header class="masthead"><span class="brand">JAZIEL<span class="accent"> AI</span></span><span class="tag">STEM STUDIO</span></header>
-<nav aria-label="Herramientas" class="studio-nav"><a href="./">Separar y mezclar</a><a href="./spots.html?v=audios-1">Cuñas y spots</a><a href="./musica.html?v=audios-1" aria-current="page">Música con IA</a><a href="./biblioteca.html">Mis audios</a></nav>
+<nav aria-label="Herramientas" class="studio-nav"><a href="./">Separar y mezclar</a><a href="./spots.html?v=audios-1">Cuñas y spots</a><a href="./musica.html?v=peru-1" aria-current="page">Música con IA</a><a href="./biblioteca.html">Mis audios</a></nav>
 <main class="spot-main">
 <section class="hero">
 <h1>Música con IA</h1>
 <p>Crea fragmentos instrumentales a partir de una descripción. MusicGen es para uso no comercial.</p>
 <form id="music-form">
-<label class="script-label" for="prompt">Describe tu música</label>
-<textarea id="prompt" rows="4" maxlength="400" required placeholder="Ejemplo: upbeat cumbia with congas, brass and electric bass"></textarea>
-<p>Para orientar mejor al modelo, describe el género, los instrumentos y el ritmo en inglés.</p>
+<div class="spot-grid">
+<label>Título<input id="song-title" maxlength="80" placeholder="Mi canción"></label>
+<label>Estilo musical<select id="style"><option value="">Libre</option><option value="chicha">Chicha</option><option value="salsa">Salsa peruana</option><option value="cumbia">Cumbia peruana</option><option value="marinera">Marinera norteña</option><option value="huayno">Huayno</option></select></label>
+</div>
+<label for="lyrics">Letra de la canción (opcional)</label>
+<textarea id="lyrics" rows="6" maxlength="8000" placeholder="Escribe o pega tu letra, con versos y coro."></textarea>
+<p>La letra se guarda con el proyecto. El WAV de MusicGen es instrumental.</p>
+<label class="script-label" for="prompt">Detalles del instrumental</label>
+<textarea id="prompt" rows="4" maxlength="400" placeholder="Ejemplo: upbeat cumbia with congas, brass and electric bass"></textarea>
+<p>Para orientar mejor al modelo, puedes añadir detalles sobre el ritmo, los instrumentos o el ambiente. Si eliges Libre, escribe una descripción.</p>
 <div class="spot-grid"><label>Duración<select id="length"><option value="3">3 segundos</option><option value="6">6 segundos</option><option value="10">10 segundos</option><option value="30">30 segundos</option><option value="60">1 minuto</option><option value="192">3:12 minutos</option><option value="200">3:20 minutos</option></select></label></div>
 <p>Las pistas largas combinan secciones generadas por IA con transiciones. Pueden tardar varios minutos.</p>
 <button class="primary" id="create-music">Generar música</button>

@@ -16,7 +16,7 @@ async function render() {
       card.className = 'hero'
       card.innerHTML = '<h2></h2><p></p><audio controls preload="none"></audio><div class="upload"><a class="primary">Descargar WAV</a><button type="button">Borrar</button></div>'
       card.querySelector('h2').textContent = entry.name
-      card.querySelector('p').textContent = entry.type + ' · ' + new Date(entry.date).toLocaleString('es-PE')
+      card.querySelector('p').textContent = [entry.type, entry.style, new Date(entry.date).toLocaleString('es-PE')].filter(Boolean).join(' · ')
       const url = URL.createObjectURL(entry.blob)
       urls.push(url)
       const player = card.querySelector('audio')
@@ -40,6 +40,16 @@ async function render() {
           status.textContent = 'No se pudo borrar el audio.'
           remove.disabled = false
         }
+      }
+      if (entry.lyrics) {
+        const details = document.createElement('details')
+        const summary = document.createElement('summary')
+        summary.textContent = 'Ver letra'
+        const sheet = document.createElement('p')
+        sheet.style.whiteSpace = 'pre-wrap'
+        sheet.textContent = entry.lyrics
+        details.append(summary, sheet)
+        card.append(details)
       }
       result.append(card)
     }
