@@ -1,7 +1,7 @@
-import * as ort from 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.min.mjs'
+import * as ort from 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.24.3/dist/ort.min.mjs'
 
 const model = 'https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/main/htdemucs_fp16weights.onnx'
-ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/'
+ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.24.3/dist/'
 ort.env.wasm.numThreads = 1
 const segment = 343980
 const overlap = Math.floor(segment / 4)
@@ -11,7 +11,7 @@ let session
 async function separate(left, right) {
   if (!session) {
     postMessage({ status: 'Descargando e inicializando Demucs ONNX (≈166 MB)…' })
-    session = await ort.InferenceSession.create(model, { executionProviders: ['wasm'] })
+    session = await ort.InferenceSession.create(model, { executionProviders: ["wasm"], graphOptimizationLevel: "basic" })
   }
   const length = left.length
   const output = Array.from({ length: 8 }, () => new Float32Array(length))
