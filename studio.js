@@ -1,3 +1,5 @@
+import { saveAudio } from './audio-library.js'
+
 const get = id => document.getElementById(id)
 const audio = get('audio')
 const separate = get('separate')
@@ -335,7 +337,15 @@ function saveWav(audioBuffer, title, base = filename) {
       wav.setInt16(44 + 4 * i + 2 * channel, Math.round(channels[channel][i] / peak * 32767), true)
     }
   }
-  const url = URL.createObjectURL(new Blob([wav.buffer], { type: 'audio/wav' }))
+  const blob = new Blob([wav.buffer], { type: 'audio/wav' })
+  const url = URL.createObjectURL(blob)
+  const name = base + ' - ' + title
+  const saveStatus = document.getElementById('studio-save-status')
+  saveAudio(blob, name, 'Pista o mezcla').then(() => {
+    saveStatus.textContent = 'Descarga también guardada en Mis audios.'
+  }, () => {
+    saveStatus.textContent = 'La descarga sigue disponible. No se pudo guardar en Mis audios.'
+  })
   const link = document.createElement('a')
   link.href = url
   link.download = base + ' - ' + title + '.wav'

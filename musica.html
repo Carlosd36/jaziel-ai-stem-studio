@@ -6,11 +6,11 @@
 <title>Música con IA · JAZIEL AI STEM STUDIO</title>
 <link rel="stylesheet" href="./studio.css?v=console-1">
 <link rel="stylesheet" href="./spots.css">
-<script type="module" src="./musica.js"></script>
+<script type="module" src="./musica.js?v=audios-1"></script>
 </head>
 <body>
 <header class="masthead"><span class="brand">JAZIEL<span class="accent"> AI</span></span><span class="tag">STEM STUDIO</span></header>
-<nav aria-label="Herramientas" class="studio-nav"><a href="./">Separar y mezclar</a><a href="./spots.html">Cuñas y spots</a><a href="./musica.html" aria-current="page">Música con IA</a></nav>
+<nav aria-label="Herramientas" class="studio-nav"><a href="./">Separar y mezclar</a><a href="./spots.html?v=audios-1">Cuñas y spots</a><a href="./musica.html?v=audios-1" aria-current="page">Música con IA</a><a href="./biblioteca.html">Mis audios</a></nav>
 <main class="spot-main">
 <section class="hero">
 <h1>Música con IA</h1>
@@ -19,12 +19,13 @@
 <label class="script-label" for="prompt">Describe tu música</label>
 <textarea id="prompt" rows="4" maxlength="400" required placeholder="Ejemplo: upbeat cumbia with congas, brass and electric bass"></textarea>
 <p>Para orientar mejor al modelo, describe el género, los instrumentos y el ritmo en inglés.</p>
-<div class="spot-grid"><label>Duración aproximada<select id="length"><option value="150">3 segundos</option><option value="300">6 segundos</option><option value="500">10 segundos</option></select></label></div>
+<div class="spot-grid"><label>Duración<select id="length"><option value="3">3 segundos</option><option value="6">6 segundos</option><option value="10">10 segundos</option><option value="30">30 segundos</option><option value="60">1 minuto</option><option value="192">3:12 minutos</option><option value="200">3:20 minutos</option></select></label></div>
+<p>Las pistas largas combinan secciones generadas por IA con transiciones. Pueden tardar varios minutos.</p>
 <button class="primary" id="create-music">Generar música</button>
 <button type="button" id="stop-music" hidden>Cancelar</button>
 <p id="music-status" role="status"></p>
 </form>
-<div id="result" hidden><audio id="music-player" controls aria-label="Vista previa de la música"></audio><a class="primary" id="save-music" download="jaziel-musica-ia.wav">Descargar WAV</a></div>
+<div id="result" hidden><audio id="music-player" controls aria-label="Vista previa de la música"></audio><a class="primary" id="save-music" download="jaziel-musica-ia.wav">Descargar WAV</a><button id="library-music">Guardar en Mis audios</button></div>
 </section>
 </main>
 </body>

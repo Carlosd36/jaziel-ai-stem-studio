@@ -1,9 +1,12 @@
+import { bindSave } from './audio-library.js'
+
 const element = id => document.getElementById(id)
 const form = element('spot')
 const status = element('spot-status')
 const script = element('script')
 const generate = element('generate')
-let worker, outputURL
+let worker, outputURL, savedSpot
+bindSave(element('library-spot'), status, () => savedSpot)
 const profiles = {
   radio: { low: 85, high: 13500, presence: 2.5, ratio: 3.5, rms: 0.15 },
   perifoneo: { low: 155, high: 6500, presence: 4, ratio: 4.5, rms: 0.17 },
@@ -192,7 +195,10 @@ form.onsubmit = async event => {
     status.textContent = 'Mezclando el spot…'
     const result = await mix(samples, rate, music, musicVolume, profile, effects)
     if (outputURL) URL.revokeObjectURL(outputURL)
-    outputURL = URL.createObjectURL(encodeWav(result, profile.rms))
+    const wav = encodeWav(result, profile.rms)
+    const name = element('subject').value.trim() || 'Cuña ' + new Date().toLocaleTimeString('es-PE').replaceAll(':', '-')
+    savedSpot = { blob: wav, name, type: 'Cuña o spot' }
+    outputURL = URL.createObjectURL(wav)
     element('player').src = outputURL
     element('download').href = outputURL
     element('result').hidden = false
