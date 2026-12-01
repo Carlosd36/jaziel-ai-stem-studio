@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html b:version="2" b:responsive="true" xmlns="http://www.w3.org/1999/xhtml" xmlns:b="http://www.google.com/2005/gml/b" xmlns:data="http://www.google.com/2005/gml/data" xmlns:expr="http://www.google.com/2005/gml/expr">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>JAZIEL AI STEM STUDIO</title>
+<b:include data="blog" name="all-head-content"/>
+<b:skin><![CDATA[
+html,body{margin:0;background:#0a0811;color:#f4f4ff;font-family:system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;padding:.75rem 1rem;border-bottom:1px solid #352b4c}
+a{color:#65ecff} iframe{width:100%;height:calc(100dvh - 70px);min-height:530px;display:block;border:0}
+]]></b:skin>
+</head>
+<body>
+<header><strong>JAZIEL AI STEM STUDIO</strong><a href="https://carlosd36.github.io/jaziel-ai-stem-studio/" target="_blank" rel="noopener noreferrer">Abrir estudio en otra pestaña</a></header>
+<main><iframe src="https://carlosd36.github.io/jaziel-ai-stem-studio/" title="JAZIEL AI STEM STUDIO"></iframe></main>
+<b:section id="extras" maxwidgets="1" showaddelement="yes"/>
+</body>
+</html>
