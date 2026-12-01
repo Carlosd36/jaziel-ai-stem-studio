@@ -6,7 +6,7 @@
 <title>Cuñas y spots · JAZIEL AI STEM STUDIO</title>
 <link rel="stylesheet" href="./studio.css?v=console-1">
 <link rel="stylesheet" href="./spots.css">
-<script type="module" src="./spots.js"></script>
+<script type="module" src="./spots.js?v=master-1"></script>
 </head>
 <body>
 <header class="masthead"><span class="brand">JAZIEL<span class="accent"> AI</span></span><span class="tag">STEM STUDIO</span></header>
@@ -24,8 +24,9 @@
 <label for="script" class="script-label">Guion de locución</label>
 <textarea id="script" maxlength="600" rows="5" placeholder="Escribe o pega aquí lo que quieres que diga el anuncio." required></textarea>
 <div class="spot-grid">
-<label>Voz en español<select id="voice"><option value="F1">Femenina</option><option value="M1">Masculina</option></select></label>
+<label>Voz en español<select id="voice"><option value="F1">Femenina 1</option><option value="F2">Femenina 2</option><option value="F3">Femenina 3</option><option value="M1">Masculina 1</option><option value="M2">Masculina 2</option><option value="M3">Masculina 3</option></select></label>
 <label>Ritmo<select id="speed"><option value="0.9">Pausado</option><option value="1" selected>Natural</option><option value="1.15">Ágil</option></select></label>
+<label>Acabado<select id="finish"><option value="radio">Radio</option><option value="perifoneo">Perifoneo</option><option value="natural">Natural</option></select></label>
 <label>Música de fondo opcional<input type="file" id="music" accept="audio/*"></label>
 <label>Volumen de la música<input id="music-volume" type="range" min="5" max="35" value="15"></label>
 </div>

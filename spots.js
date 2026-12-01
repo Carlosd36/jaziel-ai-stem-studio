@@ -4,6 +4,11 @@ const status = element('spot-status')
 const script = element('script')
 const generate = element('generate')
 let worker, outputURL
+const profiles = {
+  radio: { low: 85, high: 13500, presence: 2.5, ratio: 3.5, rms: 0.15 },
+  perifoneo: { low: 155, high: 6500, presence: 4, ratio: 4.5, rms: 0.17 },
+  natural: { low: 65, high: 15000, presence: 0, ratio: 2, rms: 0.12 }
+}
 
 element('draft').onclick = () => {
   const subject = element('subject').value.trim()
@@ -47,6 +52,7 @@ form.onsubmit = async event => {
   }
   const music = element('music').files[0]
   const musicVolume = Number(element('music-volume').value) / 100
+  const profile = profiles[element('finish').value]
   generate.disabled = true
   element('result').hidden = true
   status.textContent = 'Preparando el audio…'
@@ -55,9 +61,9 @@ form.onsubmit = async event => {
     const { samples, rate } = await narrate({ script: text, voice: element('voice').value, speed: Number(element('speed').value) })
     if (!rate || !samples.length) throw new Error('El motor no devolvió audio.')
     status.textContent = 'Mezclando el spot…'
-    const result = await mix(samples, rate, music, musicVolume)
+    const result = await mix(samples, rate, music, musicVolume, profile)
     if (outputURL) URL.revokeObjectURL(outputURL)
-    outputURL = URL.createObjectURL(encodeWav(result))
+    outputURL = URL.createObjectURL(encodeWav(result, profile.rms))
     element('player').src = outputURL
     element('download').href = outputURL
     element('result').hidden = false
@@ -69,7 +75,7 @@ form.onsubmit = async event => {
   }
 }
 
-async function mix(samples, rate, music, volume) {
+async function mix(samples, rate, music, volume, profile) {
   const duration = samples.length / rate
   const sampleRate = 44100
   const lead = music ? 0.5 : 0.1
@@ -78,7 +84,26 @@ async function mix(samples, rate, music, volume) {
   const voice = offline.createBufferSource()
   voice.buffer = new AudioBuffer({ length: samples.length, numberOfChannels: 1, sampleRate: rate })
   voice.buffer.copyToChannel(samples, 0)
-  voice.connect(offline.destination)
+  const lowCut = offline.createBiquadFilter()
+  lowCut.type = 'highpass'
+  lowCut.frequency.value = profile.low
+  lowCut.Q.value = 0.707
+  const presence = offline.createBiquadFilter()
+  presence.type = 'peaking'
+  presence.frequency.value = 2700
+  presence.Q.value = 0.85
+  presence.gain.value = profile.presence
+  const highCut = offline.createBiquadFilter()
+  highCut.type = 'lowpass'
+  highCut.frequency.value = profile.high
+  highCut.Q.value = 0.707
+  const compressor = offline.createDynamicsCompressor()
+  compressor.threshold.value = -22
+  compressor.knee.value = 12
+  compressor.ratio.value = profile.ratio
+  compressor.attack.value = 0.006
+  compressor.release.value = 0.14
+  voice.connect(lowCut).connect(presence).connect(highCut).connect(compressor).connect(offline.destination)
   voice.start(lead)
   if (music) {
     const background = offline.createBufferSource()
@@ -86,8 +111,10 @@ async function mix(samples, rate, music, volume) {
     background.loop = true
     const gain = offline.createGain()
     gain.gain.setValueAtTime(0, 0)
-    gain.gain.linearRampToValueAtTime(volume, lead)
-    gain.gain.setValueAtTime(volume, lead + duration)
+    gain.gain.linearRampToValueAtTime(volume, lead * 0.55)
+    gain.gain.linearRampToValueAtTime(volume * 0.4, lead)
+    gain.gain.setValueAtTime(volume * 0.4, lead + duration)
+    gain.gain.linearRampToValueAtTime(volume, lead + duration + tail * 0.3)
     gain.gain.linearRampToValueAtTime(0, lead + duration + tail)
     background.connect(gain).connect(offline.destination)
     background.start()
@@ -95,7 +122,7 @@ async function mix(samples, rate, music, volume) {
   return offline.startRendering()
 }
 
-function encodeWav(audio) {
+function encodeWav(audio, targetRms) {
   const bytes = audio.length * 4
   const wav = new DataView(new ArrayBuffer(44 + bytes))
   const write = (at, str) => [...str].forEach((character, index) => wav.setUint8(at + index, character.charCodeAt(0)))
@@ -112,11 +139,24 @@ function encodeWav(audio) {
   write(36, 'data')
   wav.setUint32(40, bytes, true)
   const channels = [audio.getChannelData(0), audio.getChannelData(1)]
-  let peak = 1
-  for (const channel of channels) for (const value of channel) peak = Math.max(peak, Math.abs(value))
+  let peak = 0
+  let sumSquares = 0
+  let activeSamples = 0
+  for (const channel of channels) {
+    for (const value of channel) {
+      const magnitude = Math.abs(value)
+      peak = Math.max(peak, magnitude)
+      if (magnitude < 0.005) continue
+      sumSquares += value * value
+      activeSamples++
+    }
+  }
+  if (!activeSamples) throw new Error('El audio quedó en silencio. Prueba con otra voz o guion.')
+  const rms = Math.sqrt(sumSquares / activeSamples)
+  const gain = Math.min(targetRms / rms, 0.89 / peak, 6)
   for (let i = 0; i < audio.length; i++) {
-    wav.setInt16(44 + i * 4, Math.round(channels[0][i] / peak * 32767), true)
-    wav.setInt16(46 + i * 4, Math.round(channels[1][i] / peak * 32767), true)
+    wav.setInt16(44 + i * 4, Math.round(channels[0][i] * gain * 32767), true)
+    wav.setInt16(46 + i * 4, Math.round(channels[1][i] * gain * 32767), true)
   }
   return new Blob([wav.buffer], { type: 'audio/wav' })
 }
