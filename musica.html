@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Música con IA · JAZIEL AI STEM STUDIO</title>
+<link rel="stylesheet" href="./studio.css?v=console-1">
+<link rel="stylesheet" href="./spots.css">
+<script type="module" src="./musica.js"></script>
+</head>
+<body>
+<header class="masthead"><span class="brand">JAZIEL<span class="accent"> AI</span></span><span class="tag">STEM STUDIO</span></header>
+<nav aria-label="Herramientas" class="studio-nav"><a href="./">Separar y mezclar</a><a href="./spots.html">Cuñas y spots</a><a href="./musica.html" aria-current="page">Música con IA</a></nav>
+<main class="spot-main">
+<section class="hero">
+<h1>Música con IA</h1>
+<p>Crea fragmentos instrumentales a partir de una descripción. MusicGen es para uso no comercial.</p>
+<form id="music-form">
+<label class="script-label" for="prompt">Describe tu música</label>
+<textarea id="prompt" rows="4" maxlength="400" required placeholder="Ejemplo: upbeat cumbia with congas, brass and electric bass"></textarea>
+<p>Para orientar mejor al modelo, describe el género, los instrumentos y el ritmo en inglés.</p>
+<div class="spot-grid"><label>Duración aproximada<select id="length"><option value="150">3 segundos</option><option value="300">6 segundos</option><option value="500">10 segundos</option></select></label></div>
+<button class="primary" id="create-music">Generar música</button>
+<button type="button" id="stop-music" hidden>Cancelar</button>
+<p id="music-status" role="status"></p>
+</form>
+<div id="result" hidden><audio id="music-player" controls aria-label="Vista previa de la música"></audio><a class="primary" id="save-music" download="jaziel-musica-ia.wav">Descargar WAV</a></div>
+</section>
+</main>
+</body>
+</html>
