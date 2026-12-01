@@ -6,7 +6,7 @@
 <title>Cuñas y spots · JAZIEL AI STEM STUDIO</title>
 <link rel="stylesheet" href="./studio.css?v=console-1">
 <link rel="stylesheet" href="./spots.css">
-<script type="module" src="./spots.js?v=microfono-1"></script>
+<script type="module" src="./spots.js?v=microfono-2"></script>
 </head>
 <body>
 <header class="masthead"><span class="brand">JAZIEL<span class="accent"> AI</span></span><span class="tag">STEM STUDIO</span></header>
@@ -16,9 +16,10 @@
 <h1>Cuñas y spots</h1>
 <form id="spot">
 <label>Origen de la voz <select id="voice-source"><option value="ai">Voz con IA</option><option value="mic">Mi micrófono</option></select></label>
+<button class="primary" id="open-mic" type="button">Grabar con micrófono</button>
 <section id="mic-panel" hidden aria-label="Grabación con micrófono">
 <div class="spot-grid">
-<button id="record" type="button">Grabar con micrófono</button>
+<button id="record" type="button">Iniciar grabación</button>
 <button id="stop-recording" type="button" disabled>Detener grabación</button>
 <label><input type="checkbox" id="monitor"> Monitor de voz</label>
 </div>

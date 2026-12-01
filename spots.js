@@ -38,6 +38,7 @@ function updateMonitor() {
 
 sourceMode.onchange = () => {
   const mic = sourceMode.value === 'mic'
+  element('open-mic').hidden = mic
   element('mic-panel').hidden = !mic
   element('ai-fields').hidden = mic
   script.required = !mic
@@ -59,7 +60,7 @@ monitor.onchange = () => {
 }
 
 record.onclick = async () => {
-  if (busy || recorder) return
+  if (busy || recorder || record.disabled) return
   record.disabled = sourceMode.disabled = generate.disabled = true
   try {
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
@@ -104,6 +105,13 @@ record.onclick = async () => {
       ? 'Revisa el permiso de micrófono del navegador para este blog.'
       : error.message)
   }
+}
+element('open-mic').onclick = () => {
+  if (busy) return
+  sourceMode.value = 'mic'
+  sourceMode.onchange()
+  record.focus()
+  record.onclick()
 }
 stopRecording.onclick = () => {
   if (recorder?.state === 'recording') recorder.stop()
