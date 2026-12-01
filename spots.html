@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cuñas y spots · JAZIEL AI STEM STUDIO</title>
+<link rel="stylesheet" href="./studio.css?v=console-1">
+<link rel="stylesheet" href="./spots.css">
+<script type="module" src="./spots.js"></script>
+</head>
+<body>
+<header class="masthead"><span class="brand">JAZIEL<span class="accent"> AI</span></span><span class="tag">STEM STUDIO</span></header>
+<nav aria-label="Herramientas" class="studio-nav"><a href="./">Separar y mezclar</a><a href="./spots.html" aria-current="page">Cuñas y spots</a></nav>
+<main class="spot-main">
+<section class="hero">
+<h1>Cuñas y spots</h1>
+<form id="spot">
+<div class="spot-grid">
+<label>Producto, evento o negocio<input id="subject" maxlength="85" placeholder="Panadería El Trigal"></label>
+<label>Oferta o mensaje<input id="message" maxlength="140" placeholder="Pan recién horneado todos los días"></label>
+<label class="wide">Invitación o contacto<input id="contact" maxlength="110" placeholder="Visítanos en la avenida principal"></label>
+</div>
+<button id="draft" type="button">Armar guion</button>
+<label for="script" class="script-label">Guion de locución</label>
+<textarea id="script" maxlength="600" rows="5" placeholder="Escribe o pega aquí lo que quieres que diga el anuncio." required></textarea>
+<div class="spot-grid">
+<label>Voz en español<select id="voice"><option value="F1">Femenina</option><option value="M1">Masculina</option></select></label>
+<label>Ritmo<select id="speed"><option value="0.9">Pausado</option><option value="1" selected>Natural</option><option value="1.15">Ágil</option></select></label>
+<label>Música de fondo opcional<input type="file" id="music" accept="audio/*"></label>
+<label>Volumen de la música<input id="music-volume" type="range" min="5" max="35" value="15"></label>
+</div>
+<button class="primary" id="generate">Generar spot</button>
+<p id="spot-status" role="status"></p>
+</form>
+<div id="result" hidden>
+<audio id="player" controls preload="metadata" aria-label="Vista previa del spot"></audio>
+<a id="download" class="primary" download="jaziel-spot.wav">Descargar WAV</a>
+</div>
+</section>
+</main>
+</body>
+</html>
