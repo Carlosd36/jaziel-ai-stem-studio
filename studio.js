@@ -57,7 +57,7 @@ separate.onclick = async () => {
     if (decoded.numberOfChannels > 2) throw new Error('Elige un archivo mono o estéreo.')
     const left = decoded.getChannelData(0).slice()
     const right = decoded.getChannelData(decoded.numberOfChannels - 1).slice()
-    if (!worker) worker = new Worker(new URL('./engine.js', import.meta.url), { type: 'module' })
+    if (!worker) worker = new Worker(new URL('./engine-demucs-web.js', import.meta.url), { type: 'module' })
     worker.onerror = () => {
       worker.terminate()
       worker = null
